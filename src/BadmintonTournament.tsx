@@ -13,11 +13,12 @@ export default function BadmintonTournamentCard({event,entry,profile,onSaved}:{
  const[players,setPlayers]=useState<SeasonPlayer[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const[allocation,setAllocation]=useState<{entry_id:number;allocation_status:string}[]>([]),[allocationLoading,setAllocationLoading]=useState(true);
  const[playerId,setPlayerId]=useState(''),[partnerId,setPartnerId]=useState(''),[level,setLevel]=useState('');
+ const[editing,setEditing]=useState(false);
  const[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[clock,setClock]=useState(Date.now());
  const open=event.status==='open'&&new Date(event.starts_at).getTime()>clock;
  const own=players.filter(p=>p.can_register),owner=entry?.user_id===profile.id;
  useEffect(()=>{let active=true;setLoading(true);supabase.rpc('get_tournament_season_players').then(({data,error})=>{if(!active)return;setPlayers(data||[]);setError(error?.message||'');setLoading(false)});return()=>{active=false}},[event.id,profile.id]);
- useEffect(()=>{let active=true;async function refresh(){const{data,error}=await supabase.rpc('get_badminton_tournament_status',{p_event_id:event.id});if(!active)return;if(error)setError(error.message);else{setAllocation(data?.entries||[]);setAllocationLoading(false)}}setAllocationLoading(true);refresh();const timer=setInterval(()=>{setClock(Date.now());refresh()},30000);return()=>{active=false;clearInterval(timer)}},[event.id,entry?.id,entry?.status,entry?.payment_status]);
+ useEffect(()=>{let active=true;async function refresh(){const{data,error}=await supabase.rpc('get_badminton_tournament_status',{p_event_id:event.id});if(!active)return;if(error)setError(error.message);else{setAllocation(data?.entries||[]);setAllocationLoading(false)}}setAllocationLoading(true);refresh();const timer=setInterval(()=>{setClock(Date.now());refresh()},30000);return()=>{active=false;clearInterval(timer)}},[event.id,entry?.id,entry?.status,entry?.payment_status,entry?.partner_id,entry?.player_level]);
  const allocationStatus=allocation.find(a=>a.entry_id===entry?.id)?.allocation_status;
  async function save(){
   if(busy||!open||!consent||!playerId||!partnerId||playerId===partnerId||!level)return;
@@ -34,7 +35,7 @@ export default function BadmintonTournamentCard({event,entry,profile,onSaved}:{
  }
  async function update(values:Partial<TournamentEntry>,message:string){
   if(!entry||!owner||busy)return;setBusy(true);setError('');
-  try{const{error}=await supabase.from('tournament_entries').update(values).eq('id',entry.id).eq('user_id',profile.id).select('id').single();if(error)throw error;await onSaved(message)}
+  try{const{error}=await supabase.from('tournament_entries').update(values).eq('id',entry.id).eq('user_id',profile.id).select('id').single();if(error)throw error;await onSaved(message);setEditing(false);setConsent(false)}
   catch(e:any){setError(e.message||'Unable to update your entry. Please retry.')}finally{setBusy(false)}
  }
  return <article className="notice"><h3>{event.title}</h3><p><strong>{dateTime(event.starts_at)} (Toronto time)</strong></p>
@@ -48,6 +49,14 @@ export default function BadmintonTournamentCard({event,entry,profile,onSaved}:{
    <p>{money(event.individual_fee)} each · {money(event.team_fee)} for the pair · {entry.payment_status==='paid'?'Marked paid':'Payment pending'}</p>
    {!owner&&<p>Your partner registered this pair and can manage the entry.</p>}
    {entry.status==='registered'&&entry.payment_status!=='paid'&&<p>{event.payment_email?<>Send the pair’s total of {money(event.team_fee)} to <strong>{event.payment_email}</strong>. Include both player names.</>:<>Contact Admin through Messages for payment instructions.</>}</p>}
+   {open&&owner&&entry.status==='registered'&&<><button className="outline" disabled={busy||loading} onClick={()=>{setLevel(entry.player_level||'');setPartnerId(entry.partner_id||'');setConsent(false);setEditing(v=>!v);setError('')}}>{editing?'Close editor':'Edit Registration'}</button>
+   {editing&&<div className="form">
+    <label>Your level<select value={level} disabled={busy} onChange={e=>{setLevel(e.target.value);setConsent(false)}}><option value="">Choose your level</option><option value="low_intermediate">Low Intermediate</option><option value="intermediate">Intermediate</option></select></label>
+    <label>Partner name<select value={partnerId} disabled={busy} onChange={e=>{setPartnerId(e.target.value);setConsent(false)}}><option value="">Choose your partner</option>{players.filter(p=>p.id!==entry.player_id).map(p=><option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
+    <p>Both players enter the selected division. Your existing pair payment status stays unchanged. Your spot will be recalculated based on availability.</p>
+    <label><input type="checkbox" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)} style={{width:'auto'}}/>I confirm my partner agrees to the updated registration.</label>
+    <button disabled={busy||!consent||!level||!partnerId||partnerId===entry.player_id||!players.some(p=>p.id===partnerId)} onClick={()=>{if(open&&entry.status==='registered')void update({partner_id:partnerId,player_level:level,partner_level:level},'Tournament registration updated. Check your current spot status.')}}>{busy?'Saving…':'Save changes'}</button>
+   </div>}</>}
    {open&&owner&&entry.status==='registered'&&<div className="rowactions"><button disabled={busy||entry.payment_status==='paid'} onClick={()=>{if(window.confirm('Have you sent the full '+money(event.team_fee)+' payment for both players?'))update({payment_status:'paid'},'Payment recorded. Your spot status is shown below; paid pairs are confirmed only when space is available.')}}>{entry.payment_status==='paid'?'Paid ✓':'Mark pair Paid'}</button><button className="outline" disabled={busy} onClick={()=>{if(window.confirm('Cancel the entry for both players? Registration fees are non-refundable for participant cancellations, subject to applicable law.'))update({status:'cancelled'},'Badminton pair entry cancelled.')}}>Cancel pair entry</button></div>}
    {open&&owner&&entry.status==='cancelled'&&<button disabled={busy} onClick={()=>update({status:'registered'},'Badminton pair entry restored. Check the spot status below.')}>Rejoin tournament</button>}
   </div>:open&&<>{loading?<p role="status">Loading Season player names…</p>:!own.length?<p>Registration is reserved for approved Kestrel Season players. Contact Admin if your Season membership is missing.</p>:<div className="form">
