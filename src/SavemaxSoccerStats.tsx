@@ -1,10 +1,11 @@
+import {groupSoccerMatches,mergeSoccerRows} from './soccerMatchSessions';
 import {useEffect,useState} from 'react';
 import {supabase} from './lib/supabase';
 type Session={id:number;session_date:string;start_time:string};
 type Result={session_id:number;blue_score:number;red_score:number};
-type Goal={session_id:number;player_id:string;team:'Blue'|'Red';goals:number};
+type Goal={source_session_id?:number;session_id:number;player_id:string;team:'Blue'|'Red';goals:number};
 type Player={id:string;full_name:string};
-type Video={camera?:number;session_id:number;youtube_url:string;youtube_video_id:string};
+type Video={source_session_id?:number;camera?:number;session_id:number;youtube_url:string;youtube_video_id:string};
 function youtubeId(value:string){try{const u=new URL(value.trim());const host=u.hostname.toLowerCase().replace(/^www\./,'').replace(/^m\./,'');let id='';if(host==='youtu.be')id=u.pathname.split('/')[1]||'';else if(host==='youtube.com'||host==='youtube-nocookie.com'){id=u.searchParams.get('v')||'';if(!id)id=u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1]||'';}return /^[A-Za-z0-9_-]{11}$/.test(id)?id:null}catch{return null}}
 export default function SavemaxSoccerStats(){
  const [sessions,setSessions]=useState<Session[]>([]);
@@ -14,6 +15,7 @@ export default function SavemaxSoccerStats(){
  const [matchPlayers,setMatchPlayers]=useState<Player[]>([]);
  const [videos,setVideos]=useState<Video[]>([]),[videoUrl,setVideoUrl]=useState('');
  const [selected,setSelected]=useState('');
+ const [sessionAliases,setSessionAliases]=useState<Map<number,number>>(new Map());
  const [camera,setCamera]=useState(1);
  const videoTable=camera===1?'savemax_match_videos':'savemax_match_videos_camera2';
  const [blue,setBlue]=useState(0),[red,setRed]=useState(0);
@@ -31,8 +33,10 @@ export default function SavemaxSoccerStats(){
    supabase.from('savemax_match_videos_camera2').select('session_id,youtube_url,youtube_video_id')
   ]);
   if(s.error||r.error||g.error||p.error||v.error||v2.error){setMsg(s.error?.message||r.error?.message||g.error?.message||p.error?.message||v.error?.message||v2.error?.message||'Unable to load scores');return}
-  setSessions((s.data||[]) as Session[]);setResults((r.data||[]) as Result[]);setGoals((g.data||[]) as Goal[]);setPlayers((p.data||[]) as Player[]);setVideos([...(v.data||[]).map(x=>({...x,camera:1})),...(v2.data||[]).map(x=>({...x,camera:2}))] as Video[]);
-  setSelected(prev=>prev||String(s.data?.[0]?.id||''));
+  const recordings=[...(v.data||[]).map(x=>({...x,camera:1})),...(v2.data||[]).map(x=>({...x,camera:2}))];
+  const {matches,aliases}=groupSoccerMatches((s.data||[]) as Session[],r.data||[],recordings);
+  setSessionAliases(aliases);setSessions(matches);setResults(mergeSoccerRows((r.data||[]) as Result[],aliases,()=>''));setGoals(mergeSoccerRows((g.data||[]) as Goal[],aliases,x=>x.player_id));setPlayers((p.data||[]) as Player[]);setVideos(mergeSoccerRows(recordings,aliases,x=>String(x.camera)));
+  setSelected(prev=>prev?String(aliases.get(Number(prev))||prev):String(matches[0]?.id||''));
   const uid=u.data.user?.id;
   const profile=(p.data||[]).find(x=>x.id===uid);
   // The database enforces this permission again for every write.
@@ -42,7 +46,7 @@ export default function SavemaxSoccerStats(){
  }
  useEffect(()=>{void load()},[]);
  useEffect(()=>{const r=results.find(x=>String(x.session_id)===selected);setBlue(r?.blue_score??0);setRed(r?.red_score??0)},[selected,results]);
- useEffect(()=>{let active=true;setMatchPlayers([]);setPlayer('');if(editable&&selected){void supabase.from('savemax_score_player_directory').select('id,full_name').eq('session_id',Number(selected)).order('full_name').then(({data,error})=>{if(!active)return;if(error){setMsg(error.message);return}const roster=(data||[]) as Player[];setMatchPlayers(roster);setPlayers(prev=>[...new Map([...prev,...roster].map(p=>[p.id,p])).values()]);});}return()=>{active=false}},[editable,selected]);
+ useEffect(()=>{let active=true;setMatchPlayers([]);setPlayer('');if(editable&&selected){void supabase.from('savemax_score_player_directory').select('id,full_name').in('session_id',[...sessionAliases].filter(([,id])=>id===Number(selected)).map(([id])=>id)).order('full_name').then(({data,error})=>{if(!active)return;if(error){setMsg(error.message);return}const roster=[...new Map(((data||[]) as Player[]).map(p=>[p.id,p])).values()];setMatchPlayers(roster);setPlayers(prev=>[...new Map([...prev,...roster].map(p=>[p.id,p])).values()]);});}return()=>{active=false}},[editable,selected,sessionAliases]);
  const sessionGoals=goals.filter(g=>String(g.session_id)===selected);
  const blueRecorded=sessionGoals.filter(g=>g.team==='Blue').reduce((n,g)=>n+g.goals,0);
  const redRecorded=sessionGoals.filter(g=>g.team==='Red').reduce((n,g)=>n+g.goals,0);
@@ -56,8 +60,8 @@ export default function SavemaxSoccerStats(){
  const blueGoals=completed.reduce((n,r)=>n+r.blue_score,0);
  const redGoals=completed.reduce((n,r)=>n+r.red_score,0);
  const leaders=[...sums.entries()].map(([id,stats])=>({name:players.find(p=>p.id===id)?.full_name||'Player',...stats})).sort((a,b)=>b.goals-a.goals);
- async function saveVideo(){const id=youtubeId(videoUrl);if(!id){setMsg('Enter a valid YouTube video link.');return}if(!selected)return;setBusy(true);setMsg('');const {data:u}=await supabase.auth.getUser();const {error}=await supabase.from(videoTable).upsert({session_id:Number(selected),youtube_url:'https://www.youtube.com/watch?v='+id,youtube_video_id:id,updated_by:u.user?.id,updated_at:new Date().toISOString()},{onConflict:'session_id'});setMsg(error?.message||'Match video saved');setBusy(false);if(!error){setVideoUrl('');await load()}}
- async function removeVideo(){if(!selected)return;setBusy(true);const {error}=await supabase.from(videoTable).delete().eq('session_id',Number(selected));setMsg(error?.message||'Match video removed');setBusy(false);if(!error)await load()}
+ async function saveVideo(){const id=youtubeId(videoUrl);if(!id){setMsg('Enter a valid YouTube video link.');return}if(!selected)return;setBusy(true);setMsg('');const {data:u}=await supabase.auth.getUser();const {error}=await supabase.from(videoTable).upsert({session_id:currentVideo?.source_session_id||Number(selected),youtube_url:'https://www.youtube.com/watch?v='+id,youtube_video_id:id,updated_by:u.user?.id,updated_at:new Date().toISOString()},{onConflict:'session_id'});setMsg(error?.message||'Match video saved');setBusy(false);if(!error){setVideoUrl('');await load()}}
+ async function removeVideo(){if(!selected)return;setBusy(true);const {error}=await supabase.from(videoTable).delete().eq('session_id',currentVideo?.source_session_id||Number(selected));setMsg(error?.message||'Match video removed');setBusy(false);if(!error)await load()}
  async function saveScore(){
   if(!selected)return;
   if(!editable||busy)return;
@@ -69,11 +73,11 @@ export default function SavemaxSoccerStats(){
  }
  async function saveGoals(){
   if(!editable||!selected||!matchPlayers.some(p=>p.id===player))return;setBusy(true);setMsg('');
-  const {error}=await supabase.from('savemax_match_goals').upsert({session_id:Number(selected),player_id:player,team,goals:count},{onConflict:'session_id,player_id'});
+  const {error}=await supabase.from('savemax_match_goals').upsert({session_id:sessionGoals.find(g=>g.player_id===player)?.source_session_id||Number(selected),player_id:player,team,goals:count},{onConflict:'session_id,player_id'});
   setMsg(error?.message||'Goals saved');setBusy(false);if(!error)await load();
  }
  async function removeGoals(g:Goal){
-  setBusy(true);const {error}=await supabase.from('savemax_match_goals').delete().eq('session_id',g.session_id).eq('player_id',g.player_id);
+  setBusy(true);const {error}=await supabase.from('savemax_match_goals').delete().eq('session_id',g.source_session_id||g.session_id).eq('player_id',g.player_id);
   setMsg(error?.message||'Goals removed');setBusy(false);if(!error)await load();
  }
  return <section className="card"><h2>⚽ Savemax Soccer — Scores & Statistics</h2>
