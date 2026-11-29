@@ -100,3 +100,11 @@ describe('Group Drop-in booking',()=>{
   expect(collapseGroupRoster(rows,[group])).toHaveLength(10);
  });
 });
+
+it('offers a single-player waitlist when full without enabling guest bookings',()=>{
+ const book=vi.fn();
+ render(<GroupRequestButton session={session} availability={{occupied:21,total_capacity:21}} registered={false} level="intermediate" requests={[]} onSaved={()=>{}} onBookSingle={book}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Join Waitlist'}));
+ expect(book).toHaveBeenCalledOnce();
+ expect(screen.getByRole('button',{name:'Book with guests'}).hasAttribute('disabled')).toBe(true);
+});

@@ -15,3 +15,8 @@ describe('player session availability', () => {
     expect(availablePlayerSessions(rows.map(s => ({...s, availability_status: 'available'}))).map(s => s.id)).toEqual([1, 2, 3, 4]);
   });
 });
+
+it('keeps available SaveMax dates when retired duplicate courts are unavailable',()=>{
+ const rows=[{id:359,location_id:18,session_date:'2026-12-05',status:'closed',availability_status:'unavailable'},{id:1885,location_id:18,session_date:'2026-12-05',status:'open',availability_status:'available'},{id:4269,location_id:18,session_date:'2026-12-05',status:'closed',availability_status:'unavailable'}];
+ expect(availablePlayerSessions(rows).map(s=>s.id)).toEqual([1885]);
+});
