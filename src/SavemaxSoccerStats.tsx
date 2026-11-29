@@ -11,6 +11,7 @@ export default function SavemaxSoccerStats(){
  const [results,setResults]=useState<Result[]>([]);
  const [goals,setGoals]=useState<Goal[]>([]);
  const [players,setPlayers]=useState<Player[]>([]);
+ const [matchPlayers,setMatchPlayers]=useState<Player[]>([]);
  const [videos,setVideos]=useState<Video[]>([]),[videoUrl,setVideoUrl]=useState('');
  const [selected,setSelected]=useState('');
  const [blue,setBlue]=useState(0),[red,setRed]=useState(0);
@@ -38,6 +39,7 @@ export default function SavemaxSoccerStats(){
  }
  useEffect(()=>{void load()},[]);
  useEffect(()=>{const r=results.find(x=>String(x.session_id)===selected);setBlue(r?.blue_score??0);setRed(r?.red_score??0)},[selected,results]);
+ useEffect(()=>{let active=true;setMatchPlayers([]);setPlayer('');if(editable&&selected){void supabase.from('savemax_score_player_directory').select('id,full_name').eq('session_id',Number(selected)).order('full_name').then(({data,error})=>{if(!active)return;if(error){setMsg(error.message);return}const roster=(data||[]) as Player[];setMatchPlayers(roster);setPlayers(prev=>[...new Map([...prev,...roster].map(p=>[p.id,p])).values()]);});}return()=>{active=false}},[editable,selected]);
  const sessionGoals=goals.filter(g=>String(g.session_id)===selected);
  const blueRecorded=sessionGoals.filter(g=>g.team==='Blue').reduce((n,g)=>n+g.goals,0);
  const redRecorded=sessionGoals.filter(g=>g.team==='Red').reduce((n,g)=>n+g.goals,0);
@@ -63,7 +65,7 @@ export default function SavemaxSoccerStats(){
   setMsg(error?.message||'Match score saved');setBusy(false);if(!error)await load();
  }
  async function saveGoals(){
-  if(!selected||!player)return;setBusy(true);setMsg('');
+  if(!editable||!selected||!matchPlayers.some(p=>p.id===player))return;setBusy(true);setMsg('');
   const {error}=await supabase.from('savemax_match_goals').upsert({session_id:Number(selected),player_id:player,team,goals:count},{onConflict:'session_id,player_id'});
   setMsg(error?.message||'Goals saved');setBusy(false);if(!error)await load();
  }
@@ -80,7 +82,7 @@ export default function SavemaxSoccerStats(){
  <h3>Match Video</h3>{currentVideo?<div><p><a href={currentVideo.youtube_url} target="_blank" rel="noopener noreferrer">▶ Watch Match Video on YouTube</a></p><iframe title="Savemax soccer match recording" src={'https://www.youtube-nocookie.com/embed/'+currentVideo.youtube_video_id} style={{width:'100%',maxWidth:560,aspectRatio:'16 / 9',border:0}} allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin"/></div>:<p className="muted">No match recording shared yet.</p>}{editable&&<div><label>YouTube match recording link<input type="url" value={videoUrl} placeholder="https://www.youtube.com/watch?v=..." onChange={e=>setVideoUrl(e.target.value)}/></label><button disabled={busy||!selected||!videoUrl.trim()} onClick={saveVideo}>{currentVideo?'Replace Match Video':'Share Match Video'}</button>{currentVideo&&<button className="outline" disabled={busy} onClick={removeVideo}>Remove Video</button>}</div>}<h3>Goalscorers</h3>{sessionGoals.map(g=><div key={g.player_id} style={{display:'flex',justifyContent:'space-between',gap:8,marginBottom:8}}><span>{players.find(p=>p.id===g.player_id)?.full_name||'Player'} · {g.team} · {g.goals} goal(s)</span>{editable&&<button className="outline" disabled={busy} onClick={()=>removeGoals(g)}>Remove</button>}</div>)}
  {!sessionGoals.length&&<p className="muted">No goals recorded for this session.</p>}
  {editable&&<><h3>Captain / Admin Score Entry</h3><p className="muted">Team Blue: Peter v · Team Red: Johnny Licta</p><div style={{display:'flex',gap:12,flexWrap:'wrap'}}><label>Blue score<input type="number" min="0" max="99" value={blue} onChange={e=>setBlue(Math.max(0,Math.min(99,Number(e.target.value)||0)))}/></label><label>Red score<input type="number" min="0" max="99" value={red} onChange={e=>setRed(Math.max(0,Math.min(99,Number(e.target.value)||0)))}/></label></div><p role="status" className={goalsReconciled?'success':'muted'}>{goalsReconciled?'✓ Team scores match recorded player goals.':'⚠ Goals mismatch: Blue '+blueRecorded+'/'+blue+' · Red '+redRecorded+'/'+red+'. You can save the final score now and update player goals later.'}</p><button disabled={busy||!selected} onClick={saveScore}>Confirm final match score</button>
- <h4>Record player goals</h4><label>Player<select value={player} onChange={e=>setPlayer(e.target.value)}><option value="">Select player</option>{players.map(p=><option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label><label>Team<select value={team} onChange={e=>setTeam(e.target.value as 'Blue'|'Red')}><option>Blue</option><option>Red</option></select></label><label>Goals<input type="number" min="1" max="99" value={count} onChange={e=>setCount(Math.max(1,Math.min(99,Number(e.target.value)||1)))}/></label><button disabled={busy||!selected||!player} onClick={saveGoals}>Save player goals</button></>}
+ <h4>Record player goals</h4><label>Player<select value={player} onChange={e=>setPlayer(e.target.value)}><option value="">Select player</option>{matchPlayers.map(p=><option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label><label>Team<select value={team} onChange={e=>setTeam(e.target.value as 'Blue'|'Red')}><option>Blue</option><option>Red</option></select></label><label>Goals<input type="number" min="1" max="99" value={count} onChange={e=>setCount(Math.max(1,Math.min(99,Number(e.target.value)||1)))}/></label><button disabled={busy||!selected||!player} onClick={saveGoals}>Save player goals</button></>}
  {!editable&&<p className="muted">Only captains Peter v and Johnny Licta, and administrators, can enter or edit scores.</p>}
  </>}
  </section>
