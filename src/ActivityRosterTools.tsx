@@ -18,3 +18,19 @@ export function groupRosterByCourt<T>(players:T[],courtFor:(player:T)=>string){
 export function CourtRoster<T>({players,courtFor,renderPlayer}:{players:T[];courtFor:(player:T)=>string;renderPlayer:(player:T,index:number)=>ReactNode}){
  return <>{groupRosterByCourt(players,courtFor).map(({court,players})=><section key={court} aria-label={court+' roster'}><h4>{court} · {players.reduce((n,p)=>n+Number((p as {party_size?:number}).party_size||1),0)} going</h4>{players.map(renderPlayer)}</section>)}</>;
 }
+
+export function confirmedActivityPeople(rows:any[],absences:any[]=[]){
+ const users=new Set<string>(),guests=new Set<string>();
+ for(const row of rows){
+  const absent=(id:any)=>absences.some(a=>String(a.session_id)===String(row.id)&&String(a.user_id)===String(id)&&a.not_coming);
+  for(const r of row.registrations||[]){
+   if(r.status!=='confirmed'||absent(r.user_id))continue;
+   users.add(String(r.user_id));
+   for(const g of r.activity_registration_guests||[])guests.add(String(g.id));
+  }
+  for(const p of row.permanent_assignments||[]){
+   if(!absent(p.user_id)&&!(row.registrations||[]).some((r:any)=>r.user_id===p.user_id&&r.status==='cancelled'))users.add(String(p.user_id));
+  }
+ }
+ return users.size+guests.size;
+}

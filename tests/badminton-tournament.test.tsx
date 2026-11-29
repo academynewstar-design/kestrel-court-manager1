@@ -59,3 +59,16 @@ describe('Season badminton tournament',()=>{
   await screen.findByText('Confirmed — paid');
  });
 });
+
+it('lets the pair organiser change level and partner while retaining payment',async()=>{
+ const user=userEvent.setup();
+ render(<BadmintonTournamentCard event={event} profile={profile} entry={{id:1,event_id:2,user_id:'owner',entry_kind:'team',team_name:'Pair',player_names:['Season Player','Season Partner'],player_id:'owner',partner_id:'partner',player_level:'intermediate',partner_level:'intermediate',status:'registered',payment_status:'paid'}} onSaved={saved}/>);
+ await user.click(await screen.findByRole('button',{name:'Edit Registration'}));
+ await user.selectOptions(screen.getByLabelText('Your level'),'low_intermediate');
+ await user.selectOptions(screen.getByLabelText('Partner name'),'other');
+ expect((screen.getByRole('button',{name:'Save changes'}) as HTMLButtonElement).disabled).toBe(true);
+ await user.click(screen.getByRole('checkbox'));
+ await user.click(screen.getByRole('button',{name:'Save changes'}));
+ await waitFor(()=>expect(saved).toHaveBeenCalled());
+ expect(mocks.update).toHaveBeenCalledWith({partner_id:'other',player_level:'low_intermediate',partner_level:'low_intermediate'});
+});

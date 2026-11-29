@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import {afterEach,describe,it,expect,vi} from 'vitest';
 import {render,screen,fireEvent,cleanup} from '@testing-library/react';
-import {CourtRoster,ExclusiveCourtList,RosterCourtControl,exclusiveCourtText} from '../src/ActivityRosterTools';
+import {confirmedActivityPeople,CourtRoster,ExclusiveCourtList,RosterCourtControl,exclusiveCourtText} from '../src/ActivityRosterTools';
 afterEach(cleanup);
 describe('Activity roster court tools',()=>{
  it('shows the reserved court and named group even without player registrations',()=>{
@@ -31,4 +31,9 @@ it('groups the displayed roster by effective court in numeric order, restarting 
  expect(groups.map(g=>g.getAttribute('aria-label'))).toEqual(['Court 2 roster','Court 10 roster']);
  expect(groups[0].textContent).toBe('Court 2 · 4 going1. Bob2. Carol');
  expect(groups[1].textContent).toBe('Court 10 · 1 going1. Alice');
+});
+
+it('counts season attendees and each guest once when validating a capacity reduction',()=>{
+ const rows=[{id:1,registrations:[{user_id:'a',status:'confirmed',activity_registration_guests:[{id:11},{id:12}]},{user_id:'away',status:'confirmed',activity_registration_guests:[{id:13}]}],permanent_assignments:[{user_id:'a'},{user_id:'season'}]},{id:2,registrations:[{user_id:'a',status:'confirmed'}]}];
+ expect(confirmedActivityPeople(rows,[{session_id:1,user_id:'away',not_coming:true}])).toBe(4);
 });
