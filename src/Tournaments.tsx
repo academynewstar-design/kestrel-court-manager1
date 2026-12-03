@@ -19,7 +19,7 @@ export default function Tournaments({profile}:{profile:{id:string;full_name:stri
   setError(a.error?.message||b.error?.message||'');setEvents((a.data||[]) as unknown as Event[]);setEntries(b.data||[]);setLoading(false);
  }
  useEffect(()=>{load()},[profile.id]);
- return <details className="card upcoming-games" id="tournaments"><summary><strong>🏆 Tournaments</strong><span className="muted">Expand for details &amp; registration</span></summary><p>Choose a tournament below to view its eligibility rules and register.</p>
+ return <details open className="card upcoming-games" id="tournaments"><summary><strong>🏆 Tournaments</strong><span className="muted">Expand for details &amp; registration</span></summary><p>Choose a tournament below to view its eligibility rules and register.</p>
   <button className="outline" onClick={load}>Refresh tournaments</button>
   {loading&&<p role="status">Loading tournaments…</p>}{error&&<p role="alert" className="error">Unable to load tournaments: {error}</p>}{message&&<p role="status">{message}</p>}
   {!loading&&!error&&events.length===0&&<p>No tournaments are listed yet.</p>}
