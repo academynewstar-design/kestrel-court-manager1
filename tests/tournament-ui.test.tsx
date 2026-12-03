@@ -39,6 +39,19 @@ describe('Tournament registration',()=>{
   expect(entryFee(event,'team')).toBe(30);
   expect(screen.getByText('$30 for the whole team')).toBeTruthy();
  });
+ it('collects a volleyball contact phone without asking for age',async()=>{
+  const original={...event};Object.assign(event,{sports:{name:'volleyball'},minimum_age:0});
+  try{
+   const user=userEvent.setup();render(<Tournaments profile={profile}/>);
+   const submit=await screen.findByRole('button',{name:'Register individually'});
+   expect(screen.queryByRole('checkbox')).toBeNull();
+   expect(screen.queryByText(/Ages 0/)).toBeNull();
+   expect((submit as HTMLButtonElement).disabled).toBe(true);
+   await user.type(screen.getByLabelText('Contact phone number'),'416-555-1234');
+   await user.click(submit);await screen.findByText('My tournament entry');
+   expect(mock.insert).toHaveBeenCalledWith(expect.objectContaining({contact_phone:'416-555-1234',entry_kind:'individual'}));
+  }finally{Object.assign(event,original)}
+ });
  it('keeps a paid entry paid when cancelled and rejoined',async()=>{
   entries=[{id:1,event_id:1,user_id:'owner',entry_kind:'individual',player_names:['Jordan Player'],status:'registered',payment_status:'paid'}];
   const user=userEvent.setup();render(<Tournaments profile={profile}/>);
