@@ -1,0 +1,1 @@
+alter table public.tournament_entries add column if not exists contact_phone text check (contact_phone is null or (length(contact_phone)<=30 and length(regexp_replace(contact_phone,'[^0-9]','','g')) between 10 and 15));
