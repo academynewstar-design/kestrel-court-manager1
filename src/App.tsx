@@ -35,8 +35,8 @@ const seasonCourtOptions=(s:any)=>isLondonBadminton(s)?['Court 2','Court 3']:['C
 const levelLabel=(v:any)=>v==='low_intermediate'?'Low Intermediate':v==='intermediate'?'Intermediate':v==='advanced'?'Advanced':'';
 
 function VolleyballTournamentNotice({onRegister}:{onRegister:()=>void}){
- if(Date.now()>=new Date('2026-12-27T15:00:00Z').getTime())return null;
- return <section className="card" style={{border:'2px solid #ef8354',background:'#fff7ed'}} aria-label="Upcoming volleyball tournament"><span className="pill">REGISTRATION OPEN</span><h2>🏐 Recreational Volleyball Tournament</h2><p><strong>Sunday, December 27, 2026 · 10 AM</strong> (Toronto time)</p><p>West Mississauga · <strong>$25 individual / $150 per team</strong></p><button onClick={onRegister}>Register for Volleyball Tournament</button></section>;
+ if(Date.now()>=new Date('2026-12-27T16:30:00Z').getTime())return null;
+ return <section className="card" style={{border:'2px solid #ef8354',background:'#fff7ed'}} aria-label="Upcoming volleyball tournament"><span className="pill">REGISTRATION OPEN</span><h2>🏐 Recreational Volleyball Tournament</h2><p><strong>Sunday, December 27, 2026 · 11:30 AM–4:30 PM</strong> (Toronto time)</p><p>West Mississauga · <strong>$25 individual / $150 per team</strong></p><button onClick={onRegister}>Register for Volleyball Tournament</button></section>;
 }
 
 export default function App(){
