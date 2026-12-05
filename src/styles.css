@@ -264,3 +264,12 @@ body{background:linear-gradient(180deg,#eef4fb 0,#f8fafc 320px)}
  .bhakti-manager-fields>div>label{width:100%;flex:auto!important}
  .bhakti-manager-fields>div>button{width:100%}
 }
+
+/* Small sponsor card in the homepage corner. */
+.homepage-sponsor{width:160px;margin:20px 0 0 auto;padding:8px;background:#fff;border:1px solid #dbe2e8;border-radius:10px;text-align:center;font-size:11px;box-shadow:0 2px 8px #0000000a}
+.homepage-sponsor>span{display:block;margin-bottom:5px;color:#536273}
+.homepage-sponsor a{display:block;color:#17663d;text-decoration:none}
+.homepage-sponsor img{display:block;width:100%;height:auto;border-radius:5px}
+.homepage-sponsor a>span{display:block;margin-top:6px;font-weight:600}
+.homepage-sponsor a:focus-visible{outline:3px solid #17663d;outline-offset:3px}
+@media(min-width:1280px){.homepage-sponsor{position:fixed;right:16px;bottom:16px;z-index:10;width:150px;margin:0}}
