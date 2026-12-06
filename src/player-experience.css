@@ -345,3 +345,28 @@ body:has(.community-hero) .feature:nth-child(4){border-color:#118155;background:
  .community-hero .actions{margin-top:10px;gap:8px}
  .community-hero .actions button{min-height:44px;padding:10px 12px;font-size:13px}
 }
+
+/* Compact public homepage: event details and game discovery within easy reach. */
+.public-home{padding-top:16px}
+.public-home>.card:first-child{margin-top:0;margin-bottom:14px}
+.tournament-promo{border:2px solid #ef8354;background:#fff7ed;padding:18px 22px}
+.tournament-promo h2{font-size:24px;line-height:1.2;margin:8px 0 10px}
+.tournament-promo p{font-size:15px;line-height:1.45;margin:8px 0}
+.tournament-promo .tournament-date{display:flex;flex-wrap:wrap;gap:2px 12px}
+.tournament-promo button{margin-top:4px;min-height:44px}
+.community-hero .hero-sports{font-weight:700;color:#fff}
+.community-hero .browse-games{display:flex;align-items:center;justify-content:center;min-height:44px;width:min(100%,360px);padding:10px 16px;border:1px solid #d3f867;border-radius:10px;color:#d3f867;text-decoration:none;font-size:14px;font-weight:700}
+.community-hero .browse-games:hover{background:#ffffff14}
+.community-hero .browse-games:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:600px){
+ .public-home{padding-top:12px}
+ .tournament-promo{padding:16px}
+ .tournament-promo h2{font-size:22px;margin:7px 0 9px}
+ .tournament-promo p{font-size:14px;margin:6px 0}
+ .tournament-promo .tournament-date{flex-direction:column;gap:2px}
+ .tournament-promo button{width:100%;margin-top:6px}
+ .community-hero h1{font-size:28px;margin:5px 0}
+ .community-hero .hero-sports{font-size:13px}
+ .community-hero .actions{margin-top:12px}
+ .community-hero .browse-games{width:100%;max-width:360px}
+}
