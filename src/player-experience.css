@@ -330,3 +330,18 @@ body:has(.community-hero) .feature:nth-child(4){border-color:#118155;background:
 .player-dashboard .attendance-vote .vote-caption{font-size:11px;font-weight:500;opacity:.9}
 .player-dashboard .attendance-vote span:last-child{font-size:14px;font-weight:700}
 @media(max-width:600px){.player-dashboard .news-ticker{min-height:38px}.player-dashboard .player-navigation{margin-bottom:8px}.player-dashboard .session>div:first-child{font-size:14px}.player-dashboard .session .rowactions{margin-top:8px}}
+
+/* Keep the public welcome section compact, especially on phones. */
+.community-hero h1{font-size:clamp(26px,3.5vw,38px);line-height:1.15;margin:8px 0}
+.community-hero p{margin:8px 0;line-height:1.45}
+.community-hero .actions{margin-top:12px;gap:8px}
+.community-hero .google-home{margin-top:0}
+@media(max-width:600px){
+ .community-hero{padding:18px 16px}
+ .community-hero>.sports-artwork{position:absolute;top:8px;right:8px;transform:none;width:64px;margin:0;opacity:.65}
+ .community-hero .pill{align-self:flex-start;text-align:left;max-width:calc(100% - 64px);font-size:10px;line-height:1.4;min-height:28px}
+ .community-hero h1{font-size:26px;line-height:1.15;margin:6px 0}
+ .community-hero p{font-size:14px;line-height:1.4;margin:6px 0}
+ .community-hero .actions{margin-top:10px;gap:8px}
+ .community-hero .actions button{min-height:44px;padding:10px 12px;font-size:13px}
+}
