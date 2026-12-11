@@ -3,10 +3,10 @@ import React from 'react';
 import {afterEach,beforeEach,describe,it,expect,vi} from 'vitest';
 import {render,screen,cleanup,waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import Tournaments,{entryFee} from '../src/Tournaments';
+import Tournaments,{AdminTournaments,entryFee} from '../src/Tournaments';
 const mock=vi.hoisted(()=>({from:vi.fn(),insert:vi.fn(),update:vi.fn()}));
-vi.mock('../src/lib/supabase',()=>({supabase:{from:mock.from}}));
-const event={id:1,title:'Brampton Basketball Tournament',city:'Brampton',sports:{name:'basketball'},starts_at:'2099-10-30T22:00:00Z',individual_fee:7,team_fee:30,minimum_age:16,location_details:'Inbox for location details',payment_email:null,status:'open'};
+vi.mock('../src/lib/supabase',()=>({supabase:{from:mock.from,rpc:()=>Promise.resolve({data:[{name:'Smashed',players:['Rob','Jag','Selven','Mala']}],error:null})}}));
+const event={open_teams:[] as {name:string;players:string[]}[],id:1,title:'Brampton Basketball Tournament',city:'Brampton',sports:{name:'basketball'},starts_at:'2099-10-30T22:00:00Z',individual_fee:7,team_fee:30,minimum_age:16,location_details:'Inbox for location details',payment_email:null,status:'open'};
 let entries:any[]=[];
 let failure:string|null=null;
 function query(table:string){let mutation=false;const q:any={select:()=>q,eq:()=>q,is:()=>q,or:()=>q,order:()=>q,single:()=>q,
@@ -17,6 +17,39 @@ beforeEach(()=>{entries=[];failure=null;vi.clearAllMocks();mock.from.mockImpleme
 afterEach(()=>{cleanup();vi.restoreAllMocks()});
 const profile={id:'owner',full_name:'Jordan Player'};
 describe('Tournament registration',()=>{
+ it('joins Smashed at the individual fee and lets the player mark paid',async()=>{
+  const original={...event};Object.assign(event,{sports:{name:'volleyball'},minimum_age:0,individual_fee:25,open_teams:[{name:'Smashed',players:['Rob','Jag','Selven','Mala']}]});
+  try{
+   const user=userEvent.setup();render(<Tournaments profile={profile}/>);
+   await user.selectOptions(await screen.findByLabelText('Join a team'),'Smashed');
+   await user.type(screen.getByLabelText('Contact phone number'),'4165551234');
+   await user.click(screen.getByRole('button',{name:'Register individually'}));
+   await screen.findByText('My tournament entry');
+   expect(mock.insert).toHaveBeenCalledWith(expect.objectContaining({joined_team_name:'Smashed',entry_kind:'individual',player_names:['Jordan Player']}));
+   expect(screen.getByText('$25 for your entry')).toBeTruthy();
+   await user.click(screen.getByRole('button',{name:'Mark tournament Paid'}));
+   await screen.findByRole('button',{name:'Paid ✓'});
+   expect(mock.update).toHaveBeenCalledWith({payment_status:'paid'});
+  }finally{Object.assign(event,original)}
+ });
+ it('lets admin remove a starting player',async()=>{
+  const original={...event};Object.assign(event,{open_teams:[{name:'Smashed',players:['Rob','Jag','Selven','Mala']}]});
+  try{
+   const user=userEvent.setup();render(<AdminTournaments/>);
+   await user.selectOptions(await screen.findByLabelText('Tournament'),'1');
+   await user.click(screen.getByRole('button',{name:'Remove Rob'}));
+   await waitFor(()=>expect(mock.update).toHaveBeenCalledWith({open_teams:[{name:'Smashed',players:['Jag','Selven','Mala']}]}));
+  }finally{Object.assign(event,original)}
+ });
+ it('lets admin remove a paid team member while preserving payment',async()=>{
+  entries=[{id:1,event_id:1,user_id:'owner',entry_kind:'individual',joined_team_name:'Smashed',player_names:['Jordan Player'],status:'registered',payment_status:'paid'}];
+  const user=userEvent.setup();render(<AdminTournaments/>);
+  await user.selectOptions(await screen.findByLabelText('Tournament'),'1');
+  await user.click(screen.getByRole('button',{name:'Remove player'}));
+  await waitFor(()=>expect(entries[0].status).toBe('cancelled'));
+  expect(entries[0].payment_status).toBe('paid');
+ });
+
  it('requires age confirmation and saves a $7 individual entry',async()=>{
   const user=userEvent.setup();render(<Tournaments profile={profile}/>);
   const submit=await screen.findByRole('button',{name:'Register individually'});
