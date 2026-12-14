@@ -100,6 +100,8 @@ function ConfirmedDropinRoster({session,onPaid,onCancel,groupRequests,availabili
  const[expanded,setExpanded]=useState(false);const[players,setPlayers]=useState<{player_name:string,is_me:boolean,party_size:number}[]>([]);const[error,setError]=useState('');
  const[rosterVersion,setRosterVersion]=useState(0);
  async function guestsChanged(){setRosterVersion(v=>v+1);await onSaved()}
+ const[rosterVersion,setRosterVersion]=useState(0);
+ async function guestsChanged(){setRosterVersion(v=>v+1);await onSaved()}
  const [seasonNames,setSeasonNames]=useState<string[]>([]);const [now,setNow]=useState(Date.now());useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(timer)},[]);
  const hideVolleyballNames=session.sports?.name?.toLowerCase()==='volleyball'&&sessionStartTimestamp(session)-now>3600000;
  const ownGroup=session.groupBooking;const ownNames=ownGroup?[String(ownGroup.owner_name||'').trim(),...(Array.isArray(ownGroup.guest_names)?ownGroup.guest_names:[])].map((name:string)=>String(name).trim()).filter(Boolean):players.filter(p=>p.is_me).map(p=>p.player_name).filter(Boolean);
