@@ -37,9 +37,36 @@ const seasonCourtOptions=(s:any)=>isLondonBadminton(s)?['Court 2','Court 3']:['C
 const levelLabel=(v:any)=>v==='low_intermediate'?'Low Intermediate':v==='intermediate'?'Intermediate':v==='advanced'?'Advanced':'';
 
 function VolleyballTournamentNotice({onRegister}:{onRegister:()=>void}){
- const[showSponsor,setShowSponsor]=useState(true);
- useEffect(()=>{const timer=window.setInterval(()=>setShowSponsor(value=>!value),20000);return()=>window.clearInterval(timer)},[]);
- if(showSponsor||Date.now()>=new Date('2026-12-27T16:30:00Z').getTime())return <section className="card" aria-label="Metro City Dentistry sponsor"><span className="pill">OUR SPONSOR</span><a href="https://wa.me/16479681117" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Metro City Dentistry at +1 (647) 968-1117 (opens in a new tab)" style={{display:'block',textAlign:'center'}}><img src="/sponsors/metro-city-dentistry-whatsapp.jpg" alt="Metro City Dentistry — Dr. Neha Yakhmi, Family Dentist" width="1536" height="1024" style={{display:'block',width:'100%',height:'auto',maxHeight:420,objectFit:'contain',margin:'12px auto',borderRadius:12}}/></a></section>;
+ const[notice,setNotice]=useState<'dentistry'|'real-estate'|'tournament'>('dentistry');
+ const tournamentOpen=Date.now()<Date.parse('2026-12-27T16:30:00Z');
+
+ useEffect(()=>{
+  const timer=window.setInterval(()=>setNotice(current=>{
+   if(current==='dentistry')return 'real-estate';
+   if(current==='real-estate'&&Date.now()<Date.parse('2026-12-27T16:30:00Z'))return 'tournament';
+   return 'dentistry';
+  }),20_000);
+  return()=>window.clearInterval(timer);
+ },[]);
+
+ if(notice==='real-estate')return (
+  <section className="card" aria-label="Vivek Jadon real estate sponsor">
+   <span className="pill">OUR SPONSOR</span>
+   <img
+    src="/sponsors/vivek-jadon-sponsor.webp"
+    alt="Vivek Jadon, Sales Representative at Century 21 People’s Choice Realty Inc., Brokerage. Residential and commercial real estate. Free home evaluation with no obligation."
+    width={1400}
+    height={700}
+    style={{display:'block',width:'100%',height:'auto',maxWidth:840,margin:'12px auto',borderRadius:12}}
+   />
+   <div style={{display:'flex',justifyContent:'center',flexWrap:'wrap',gap:'8px 20px',overflowWrap:'anywhere'}}>
+    <a href="tel:+16472083704">Call 647-208-3704</a>
+    <a href="mailto:vivekjadonrealtor@gmail.com">Email Vivek</a>
+   </div>
+  </section>
+ );
+
+ if(notice==='dentistry'||!tournamentOpen)return <section className="card" aria-label="Metro City Dentistry sponsor"><span className="pill">OUR SPONSOR</span><a href="https://wa.me/16479681117" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Metro City Dentistry at +1 (647) 968-1117 (opens in a new tab)" style={{display:'block',textAlign:'center'}}><img src="/sponsors/metro-city-dentistry-whatsapp.jpg" alt="Metro City Dentistry — Dr. Neha Yakhmi, Family Dentist" width="1536" height="1024" style={{display:'block',width:'100%',height:'auto',maxHeight:420,objectFit:'contain',margin:'12px auto',borderRadius:12}}/></a></section>;
  return <section className="card tournament-promo" aria-label="Upcoming volleyball tournament"><span className="pill">REGISTRATION OPEN · RECREATIONAL</span><h2>🏐 Volleyball Tournament</h2><p className="tournament-date"><strong>Sunday, December 27, 2026</strong><span>11:30 AM–4:30 PM · Toronto time</span></p><p>West Mississauga · <strong>$25 individual / $150 per team</strong></p><button onClick={onRegister}>Register now</button></section>;
 }
 
