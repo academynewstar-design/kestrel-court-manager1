@@ -59,10 +59,6 @@ function VolleyballTournamentNotice({onRegister}:{onRegister:()=>void}){
     height={700}
     style={{display:'block',width:'100%',height:'auto',maxWidth:840,margin:'12px auto',borderRadius:12}}
    />
-   <div style={{display:'flex',justifyContent:'center',flexWrap:'wrap',gap:'8px 20px',overflowWrap:'anywhere'}}>
-    <a href="tel:+16472083704">Call 647-208-3704</a>
-    <a href="mailto:vivekjadonrealtor@gmail.com">Email Vivek</a>
-   </div>
   </section>
  );
 
