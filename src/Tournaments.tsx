@@ -11,6 +11,11 @@ const currency=(v:number)=>new Intl.NumberFormat('en-CA',{style:'currency',curre
 const eventTime=(v:string)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(v))+' (Toronto time)';
 export const entryFee=(event:Pick<Event,'individual_fee'|'team_fee'>,kind:Entry['entry_kind'])=>kind==='team'?event.team_fee:event.individual_fee;
 
+export function VolleyballTournamentWhatsApp(){
+ const message='Hi Kestrel Sports, I would like more information about the volleyball tournament.';
+ return <a className="button outline" href={'https://wa.me/14379954821?text='+encodeURIComponent(message)} target="_blank" rel="noopener noreferrer">WhatsApp Admin for more info</a>;
+}
+
 export default function Tournaments({profile}:{profile:{id:string;full_name:string}}){
  const[events,setEvents]=useState<Event[]>([]),[entries,setEntries]=useState<Entry[]>([]);
  const[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState('');
@@ -52,6 +57,7 @@ function TournamentCard({event,entry,profile,onSaved}:{event:Event;entry?:Entry;
   if(error)setError(error.message);else await onSaved(text);setBusy(false);
  }
  return <article className="notice"><h3>{event.title}</h3><p><strong>{event.city} · {event.sports?.name}</strong></p><p>{eventTime(event.starts_at)}</p><p><strong>{currency(event.individual_fee)} per player or {currency(event.team_fee)} per team{requiresAge&&<> · Ages {event.minimum_age}+</>}</strong></p><p>{event.location_details}</p>
+  {requiresPhone&&event.status!=='cancelled'&&<div className="rowactions"><VolleyballTournamentWhatsApp/></div>}
   {event.status==='cancelled'?<p className="error">This tournament is cancelled.</p>:!open&&<p>Registration closed.</p>}
   {entry&&<div className="notice"><h4>My tournament entry</h4><p>{entry.entry_kind==='team'?'Team: '+entry.team_name:'Individual entry'} · {entry.status==='cancelled'?'Cancelled':'Registered'}</p><p>{entry.player_names.join(', ')}</p><p><strong>{currency(entryFee(event,entry.entry_kind))} {entry.entry_kind==='team'?'for the whole team':'for your entry'}</strong> · {entry.payment_status==='paid'?'Marked paid':'Payment pending'}</p>
    {registered&&entry.payment_status!=='paid'&&<p>{event.payment_email?<>Send {currency(entryFee(event,entry.entry_kind))} to <strong>{event.payment_email}</strong>. Include your name{entry.entry_kind==='team'?' and team name':''}.</>:<>Use <strong>Messages</strong> to ask Admin for tournament payment instructions.</>}</p>}

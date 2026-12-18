@@ -22,6 +22,7 @@ describe('Tournament registration',()=>{
   const submit=await screen.findByRole('button',{name:'Register individually'});
   expect((submit as HTMLButtonElement).disabled).toBe(true);
   expect(screen.getByText(/6:00 p.m./)).toBeTruthy();
+  expect(screen.queryByRole('link',{name:'WhatsApp Admin for more info'})).toBeNull();
   await user.click(screen.getByRole('checkbox'));await user.click(submit);
   await screen.findByText('My tournament entry');
   expect(mock.insert).toHaveBeenCalledWith(expect.objectContaining({entry_kind:'individual',player_names:['Jordan Player'],team_name:null,eligibility_confirmed:true}));
@@ -46,6 +47,9 @@ describe('Tournament registration',()=>{
    const submit=await screen.findByRole('button',{name:'Register individually'});
    expect(screen.queryByRole('checkbox')).toBeNull();
    expect(screen.queryByText(/Ages 0/)).toBeNull();
+   const contact=screen.getByRole('link',{name:'WhatsApp Admin for more info'});
+   expect(contact.getAttribute('href')).toBe('https://wa.me/14379954821?text='+encodeURIComponent('Hi Kestrel Sports, I would like more information about the volleyball tournament.'));
+   expect(contact.getAttribute('target')).toBe('_blank');
    expect((submit as HTMLButtonElement).disabled).toBe(true);
    await user.type(screen.getByLabelText('Contact phone number'),'416-555-1234');
    await user.click(submit);await screen.findByText('My tournament entry');

@@ -21,7 +21,7 @@ import {supabase} from './lib/supabase';
 import SeasonCourtReport from './SeasonCourtReport';
 import UnpaidDropinReport from './UnpaidDropinReport';
 import FamilyManager,{AdminFamilyApprovals} from './FamilyManager';
-import Tournaments,{AdminTournaments} from './Tournaments';
+import Tournaments,{AdminTournaments,VolleyballTournamentWhatsApp} from './Tournaments';
 import {SportsArtwork} from './PlayerVisuals';
 import GamePicker from './GamePicker';
 import {GroupRequestButton,MyGroupRequests,collapseGroupRoster,type DropinGroup} from './DropinGroups';
@@ -64,7 +64,7 @@ function VolleyballTournamentNotice({onRegister}:{onRegister:()=>void}){
  );
 
  if(notice==='dentistry'||!tournamentOpen)return <section className="card" aria-label="Metro City Dentistry sponsor"><span className="pill">OUR SPONSOR</span><a href="https://wa.me/16479681117" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Metro City Dentistry at +1 (647) 968-1117 (opens in a new tab)" style={{display:'block',textAlign:'center'}}><img src="/sponsors/metro-city-dentistry-whatsapp.jpg" alt="Metro City Dentistry — Dr. Neha Yakhmi, Family Dentist" width="1536" height="1024" style={{display:'block',width:'100%',height:'auto',maxHeight:420,objectFit:'contain',margin:'12px auto',borderRadius:12}}/></a></section>;
- return <section className="card tournament-promo" aria-label="Upcoming volleyball tournament"><span className="pill">REGISTRATION OPEN · RECREATIONAL</span><h2>🏐 Volleyball Tournament</h2><p className="tournament-date"><strong>Sunday, December 27, 2026</strong><span>11:30 AM–4:30 PM · Toronto time</span></p><p>West Mississauga · <strong>$25 individual / $150 per team</strong></p><button onClick={onRegister}>Register now</button></section>;
+ return <section className="card tournament-promo" aria-label="Upcoming volleyball tournament"><span className="pill">REGISTRATION OPEN · RECREATIONAL</span><h2>🏐 Volleyball Tournament</h2><p className="tournament-date"><strong>Sunday, December 27, 2026</strong><span>11:30 AM–4:30 PM · Toronto time</span></p><p>West Mississauga · <strong>$25 individual / $150 per team</strong></p><div className="rowactions"><button onClick={onRegister}>Register now</button><VolleyballTournamentWhatsApp/></div></section>;
 }
 
 
