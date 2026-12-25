@@ -37,20 +37,68 @@ const seasonCourtOptions=(s:any)=>isLondonBadminton(s)?['Court 2','Court 3']:['C
 const isDowntownMondayVolleyball=(s:any)=>Number(s?.location_id)===19&&s?.sports?.name==='volleyball'&&new Date(s.session_date+'T12:00:00').getDay()===1;
 const levelLabel=(v:any)=>v==='low_intermediate'?'Low Intermediate':v==='intermediate'?'Intermediate':v==='advanced'?'Advanced':'';
 
+const holidayGreetingOpen=()=>Date.now()<Date.parse('2027-01-06T00:00:00-05:00');
+
+function KestrelHolidayGreeting(){
+ return <section className="card kestrel-holiday-card" aria-label="Christmas and New Year wishes from Kestrel Sports Club">
+  <style>{`
+   .kestrel-holiday-card{padding:0!important;overflow:hidden}
+   .kestrel-holiday-banner{position:relative;isolation:isolate;overflow:hidden;border-radius:12px;border:1px solid #d3aa55;box-sizing:border-box;min-height:232px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 105%,#23694d 0%,transparent 64%),radial-gradient(ellipse at 50% 0%,#27604d 0%,#082d28 68%);color:#fff8e0;text-align:center}
+   .kestrel-holiday-message{position:relative;z-index:2;padding:32px 70px 24px;max-width:560px}
+   .kestrel-holiday-from{color:#ffe7a4;font-size:11px;font-weight:700;letter-spacing:1.6px;margin-bottom:12px}
+   .kestrel-holiday-banner h2{font-family:Georgia,serif;font-size:clamp(26px,5vw,46px);font-weight:700;font-style:italic;line-height:1.08;margin:0;color:#fff6de;text-shadow:0 2px 18px #e2ad5440}
+   .kestrel-holiday-new{color:#f8da87;font-size:clamp(17px,3.5vw,27px);font-weight:700;line-height:1.3;margin-top:5px}
+   .kestrel-holiday-year{color:#ffdf8c;font:700 24px Georgia,serif;letter-spacing:7px;margin:10px 0 8px}
+   .kestrel-holiday-message p{font-size:13px;line-height:1.5;margin:0;color:#e1eee0}
+   .kestrel-holiday-lights{position:absolute;top:0;left:1%;right:1%;display:flex;justify-content:space-between;border-top:1px solid #d4ac6080;transform:rotate(-.4deg)}
+   .kestrel-holiday-lights i{display:block;width:6px;height:9px;background:#ffe2a0;border-radius:0 0 5px 5px;box-shadow:0 0 10px #ffd875;animation:kestrelHolidayTwinkle 2.8s ease-in-out infinite alternate}
+   .kestrel-holiday-lights i:nth-child(3n){background:#ff9a96;box-shadow:0 0 10px #ff6767;animation-delay:-1.5s}
+   .kestrel-holiday-lights i:nth-child(2n){animation-delay:-2s}
+   .kestrel-holiday-star{position:absolute;pointer-events:none;color:#ffe8a6;text-shadow:0 0 12px #ffcf65;animation:kestrelHolidayTwinkle 2.5s ease-in-out infinite alternate;font-size:22px}
+   .kestrel-holiday-tree{position:absolute;bottom:14px;left:9px;line-height:1;font-size:61px;pointer-events:none;filter:drop-shadow(0 0 13px #e8c76730)}
+   .kestrel-holiday-tree span{position:absolute;bottom:-3px;left:38px;font-size:27px}
+   .kestrel-holiday-fireworks{position:absolute;right:9px;bottom:30px;width:78px;height:94px;pointer-events:none;color:#ffda83;text-shadow:0 0 12px #ffc75c}
+   .kestrel-holiday-fireworks span{position:absolute;line-height:1;animation:kestrelHolidayTwinkle 2.5s ease-in-out infinite alternate}
+   .kestrel-holiday-fireworks span:nth-child(1){font-size:62px;top:0;right:0}
+   .kestrel-holiday-fireworks span:nth-child(2){font-size:25px;top:42px;right:42px;animation-delay:-1.2s}
+   .kestrel-holiday-fireworks span:nth-child(3){font-size:39px;top:57px;right:3px;color:#f8e1bb;animation-delay:-1.8s}
+   @keyframes kestrelHolidayTwinkle{0%{opacity:.48}100%{opacity:1}}
+   @media(max-width:460px){.kestrel-holiday-message{padding:30px 38px 26px}.kestrel-holiday-from{font-size:9px;letter-spacing:1.2px}.kestrel-holiday-tree{font-size:41px;left:3px;bottom:9px}.kestrel-holiday-tree span{font-size:19px;left:23px}.kestrel-holiday-fireworks{transform:scale(.65);transform-origin:right bottom;right:4px;bottom:9px}.kestrel-holiday-star{font-size:14px}}
+   @media(prefers-reduced-motion:reduce){.kestrel-holiday-banner *{animation:none!important}}
+  `}</style>
+  <div className="kestrel-holiday-banner">
+   <div className="kestrel-holiday-lights" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i}/>)}</div>
+   <div className="kestrel-holiday-tree" aria-hidden="true">🎄<span>🎁</span></div>
+   <div className="kestrel-holiday-fireworks" aria-hidden="true"><span>✺</span><span>✧</span><span>✺</span></div>
+   {[{top:'17%',left:'17%'},{top:'46%',left:'9%'},{bottom:'13%',left:'21%'},{top:'15%',right:'16%'},{top:'43%',right:'8%'},{bottom:'14%',right:'22%'},{top:'8%',left:'40%'},{top:'10%',right:'38%'}].map((position,i)=><span className="kestrel-holiday-star" aria-hidden="true" key={i} style={{...position,animationDelay:`-${i*.37}s`}}>{i%2?'✧':'✦'}</span>)}
+   <div className="kestrel-holiday-message">
+    <div className="kestrel-holiday-from">KESTREL SPORTS CLUB WISHES YOU</div>
+    <h2>Merry Christmas</h2>
+    <div className="kestrel-holiday-new">&amp; Happy New Year!</div>
+    <div className="kestrel-holiday-year">2027</div>
+    <p>May your holidays be filled with peace, joy and good health.</p>
+   </div>
+  </div>
+ </section>;
+}
+
 function VolleyballTournamentNotice({onRegister}:{onRegister:()=>void}){
- const[notice,setNotice]=useState<'dentistry'|'real-estate'|'tournament'>('dentistry');
+ const[notice,setNotice]=useState<'dentistry'|'holiday'|'real-estate'|'tournament'>('dentistry');
  const tournamentOpen=Date.now()<Date.parse('2026-12-27T16:30:00Z');
 
  useEffect(()=>{
   const timer=window.setInterval(()=>setNotice(current=>{
-   if(current==='dentistry')return 'real-estate';
+   if(current==='dentistry')return holidayGreetingOpen()?'holiday':'real-estate';
+   if(current==='holiday')return 'real-estate';
    if(current==='real-estate'&&Date.now()<Date.parse('2026-12-27T16:30:00Z'))return 'tournament';
    return 'dentistry';
   }),20_000);
   return()=>window.clearInterval(timer);
  },[]);
 
- if(notice==='real-estate')return (
+ if(notice==='holiday'&&holidayGreetingOpen())return <KestrelHolidayGreeting/>;
+
+ if(notice==='real-estate'||notice==='holiday')return (
   <section className="card" aria-label="Vivek Jadon real estate sponsor">
    <span className="pill">OUR SPONSOR</span>
    <img
