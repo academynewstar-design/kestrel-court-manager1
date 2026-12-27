@@ -104,6 +104,27 @@ export function AdminTournaments(){
 
 type ScoreMatch={id:string;round:number;court:number;a:string;b:string;sa:number|null;sb:number|null};
 type ScoreState={teams:string[];courts:number;group:ScoreMatch[];semis:ScoreMatch[];final:ScoreMatch|null};
+// Display-only abbreviations: preserve full team names in saved scores and standings.
+export function tournamentTeamCodes(teams:string[]){
+ const codes=new Map<string,string>(),used=new Set<string>();
+ const base=(name:string)=>name.normalize('NFKD').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3)||'T';
+ const reserved=new Set(teams.map(base));
+ for(const name of teams){
+  if(codes.has(name))continue;
+  const prefix=base(name);let code=prefix;
+  if(used.has(code)){
+   let i=1;
+   do{const suffix=(i++).toString(36).toUpperCase();code=prefix.slice(0,3-suffix.length)+suffix}while(used.has(code)||reserved.has(code));
+  }
+  codes.set(name,code);used.add(code);
+ }return codes;
+}
+function TeamCodeLegend({codes}:{codes:Map<string,string>}){
+ return <div style={{display:'flex',flexWrap:'wrap',columnGap:16,rowGap:4,margin:'10px 0'}} aria-label="Team abbreviations">{Array.from(codes,([name,code])=><small key={name}><strong>{code}</strong> – {name}</small>)}</div>;
+}
+function TeamCode({name,codes}:{name:string;codes:Map<string,string>}){
+ return <span title={name} aria-label={name}>{codes.get(name)||name}</span>;
+}
 const completeScore=(m:ScoreMatch)=>m.sa!==null&&m.sb!==null&&m.sa!==m.sb;
 const winner=(m:ScoreMatch)=>completeScore(m)?(m.sa!>m.sb!?m.a:m.b):'';
 function newMatch(id:string,round:number,court:number,a:string,b:string):ScoreMatch{return{id,round,court,a,b,sa:null,sb:null}}
@@ -124,16 +145,16 @@ export function tournamentStandings(teams:string[],matches:ScoreMatch[]){
   if(sa>sb){a.wins++;b.losses++}else{b.wins++;a.losses++}a.diff=a.pf-a.pa;b.diff=b.pf-b.pa;
  }return rows.sort((a,b)=>b.wins-a.wins||b.diff-a.diff||b.pf-a.pf||a.name.localeCompare(b.name));
 }
-function TournamentScoreRow({match,disabled,onSave}:{match:ScoreMatch;disabled:boolean;onSave:(a:number,b:number)=>void}){
+function TournamentScoreRow({match,disabled,onSave,codes}:{match:ScoreMatch;disabled:boolean;onSave:(a:number,b:number)=>void;codes:Map<string,string>}){
  const[a,setA]=useState(match.sa===null?'':String(match.sa)),[b,setB]=useState(match.sb===null?'':String(match.sb));
  useEffect(()=>{setA(match.sa===null?'':String(match.sa));setB(match.sb===null?'':String(match.sb))},[match.sa,match.sb]);
  const valid=/^\d+$/.test(a)&&/^\d+$/.test(b)&&Number(a)<=999&&Number(b)<=999&&Number(a)!==Number(b);
  return <form className="notice" style={{margin:'6px 0'}} onSubmit={e=>{e.preventDefault();if(valid&&!disabled)onSave(Number(a),Number(b))}}>
   <small className="muted">{match.id.startsWith('g')?'Round '+match.round+' · Court '+match.court:match.id==='f'?'Final':'Semifinal '+match.id.slice(1)}</small>
   <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) 72px 72px minmax(0,1fr)',alignItems:'center',gap:8}}>
-   <strong style={{overflowWrap:'anywhere'}}>{match.a}</strong><input aria-label={match.a+' score '+match.id} inputMode="numeric" type="number" min={0} max={999} step={1} value={a} disabled={disabled} onChange={e=>setA(e.target.value)}/>
-   <input aria-label={match.b+' score '+match.id} inputMode="numeric" type="number" min={0} max={999} step={1} value={b} disabled={disabled} onChange={e=>setB(e.target.value)}/><strong style={{overflowWrap:'anywhere'}}>{match.b}</strong>
-  </div><div className="rowactions"><button disabled={disabled||!valid||(Number(a)===match.sa&&Number(b)===match.sb)}>Save score</button>{completeScore(match)&&<span className="success">Winner: {winner(match)}</span>}</div>
+   <strong style={{overflowWrap:'anywhere'}}><TeamCode name={match.a} codes={codes}/></strong><input aria-label={match.a+' score '+match.id} inputMode="numeric" type="number" min={0} max={999} step={1} value={a} disabled={disabled} onChange={e=>setA(e.target.value)}/>
+   <input aria-label={match.b+' score '+match.id} inputMode="numeric" type="number" min={0} max={999} step={1} value={b} disabled={disabled} onChange={e=>setB(e.target.value)}/><strong style={{overflowWrap:'anywhere'}}><TeamCode name={match.b} codes={codes}/></strong>
+  </div><div className="rowactions"><button disabled={disabled||!valid||(Number(a)===match.sa&&Number(b)===match.sb)}>Save score</button>{completeScore(match)&&<span className="success">Winner: <TeamCode name={winner(match)} codes={codes}/></span>}</div>
  </form>
 }
 function TournamentScoreManager({eventId,suggested}:{eventId:number;suggested:string[]}){
@@ -150,6 +171,7 @@ function TournamentScoreManager({eventId,suggested}:{eventId:number;suggested:st
  }
  const teams=teamText.split('\n').map(t=>t.trim()).filter(Boolean),validTeams=teams.length>=4&&teams.length<=32&&new Set(teams.map(t=>t.toLowerCase())).size===teams.length;
  const standings=state?tournamentStandings(state.teams,state.group):[];
+ const codes=tournamentTeamCodes(state?.teams||[]);
  const finished=!!state&&state.group.length>0&&state.group.every(completeScore);
  const tied=(a:typeof standings[number],b:typeof standings[number])=>a.wins===b.wins&&a.diff===b.diff&&a.pf===b.pf;
  const seedNames=seeds.length===4?seeds:standings.slice(0,4).map(r=>r.name);
@@ -167,11 +189,12 @@ function TournamentScoreManager({eventId,suggested}:{eventId:number;suggested:st
  {loading?<p>Loading scores…</p>:!state?<><p>Confirm the participating teams before generating fixtures. Each team plays every other team once.</p><label>Team names (one per line)<textarea rows={8} value={teamText} onChange={e=>setTeamText(e.target.value)}/></label><button className="outline" onClick={()=>setTeamText(suggested.join('\n'))}>Use registered team names</button><label>Courts<select value={courts} onChange={e=>setCourts(Number(e.target.value))}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><p>{teams.length} teams · {teams.length*(teams.length-1)/2} games · {Math.max(0,teams.length-1)} games per team</p><button disabled={!validTeams||busy||!!error} onClick={()=>save({teams,courts,group:roundRobin(teams,courts),semis:[],final:null})}>Generate fixtures</button></>:<>
  <h3>Standings</h3><p className="muted">Rank by wins, then point difference, then points scored. Exact ties require admin confirmation. Top 4 qualify after all group games.</p>
  <div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'right'}}><thead><tr>{['Rank','Team','P','W','L','PF','PA','Diff'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{standings.map((r,i)=><tr key={r.name} style={{fontWeight:i<4?700:400}}><td>{standings.findIndex(s=>tied(s,r))+1}</td><td style={{textAlign:'left'}}>{r.name}</td><td>{r.played}</td><td>{r.wins}</td><td>{r.losses}</td><td>{r.pf}</td><td>{r.pa}</td><td>{r.diff>0?'+':''}{r.diff}</td></tr>)}</tbody></table></div>
+ <TeamCodeLegend codes={codes}/>
  <details open={!state.semis.length}><summary><strong>Group games · {state.group.filter(completeScore).length}/{state.group.length} scored</strong></summary>
- {state.group.map(m=><TournamentScoreRow key={m.id} match={m} disabled={busy||!!state.semis.length} onSave={(a,b)=>saveMatch(m,a,b)}/>)}</details>
+ {state.group.map(m=><TournamentScoreRow key={m.id} match={m} codes={codes} disabled={busy||!!state.semis.length} onSave={(a,b)=>saveMatch(m,a,b)}/>)}</details>
  {!state.semis.length&&<><h3>Semifinal qualification</h3>{finished?<>{hasTie&&<p className="notice">Exact ranking tie: confirm the seeds using your tournament tie-break decision. Only tied teams can exchange positions.</p>}{seedNames.map((n,i)=><label key={i}>Seed {i+1}<select value={n} onChange={e=>setSeeds(seedNames.map((x,j)=>j===i?e.target.value:x))}>{standings.filter(r=>tied(r,standings[i])).map(r=><option key={r.name}>{r.name}</option>)}</select></label>)}<button disabled={busy||!seedValid} onClick={()=>{if(window.confirm('Confirm the four seeds and lock group scores?'))void save({...state,semis:[newMatch('s1',0,1,seedNames[0],seedNames[3]),newMatch('s2',0,Math.min(2,state.courts),seedNames[1],seedNames[2])]})}}>Confirm semifinal bracket</button></>:<p>Record all group scores to qualify teams.</p>}</>}
- {state.semis.length>0&&<><h3>Semifinals</h3>{state.semis.map(m=><TournamentScoreRow key={m.id} match={m} disabled={busy||!!(state.final&&completeScore(state.final))} onSave={(a,b)=>saveMatch(m,a,b)}/>)}{state.semis.every(m=>!completeScore(m))&&<button className="outline" disabled={busy} onClick={()=>{if(window.confirm('Remove the unplayed semifinal bracket and unlock group scores?'))void save({...state,semis:[],final:null})}}>Unlock group scores</button>}</>}
- {state.final&&<><h3>Final</h3><TournamentScoreRow match={state.final} disabled={busy} onSave={(a,b)=>saveMatch(state.final!,a,b)}/>{completeScore(state.final)&&<h3 className="success">🏆 Champion: {winner(state.final)}</h3>}</>}
+ {state.semis.length>0&&<><h3>Semifinals</h3>{state.semis.map(m=><TournamentScoreRow key={m.id} match={m} codes={codes} disabled={busy||!!(state.final&&completeScore(state.final))} onSave={(a,b)=>saveMatch(m,a,b)}/>)}{state.semis.every(m=>!completeScore(m))&&<button className="outline" disabled={busy} onClick={()=>{if(window.confirm('Remove the unplayed semifinal bracket and unlock group scores?'))void save({...state,semis:[],final:null})}}>Unlock group scores</button>}</>}
+ {state.final&&<><h3>Final</h3><TournamentScoreRow match={state.final} codes={codes} disabled={busy} onSave={(a,b)=>saveMatch(state.final!,a,b)}/>{completeScore(state.final)&&<h3 className="success">🏆 Champion: {winner(state.final)}</h3>}</>}
  {!state.group.some(completeScore)&&!state.semis.length&&<button className="outline" disabled={busy} onClick={()=>{if(window.confirm('Rebuild unplayed fixtures from the current confirmed list?')){setTeamText(state.teams.join('\n'));setCourts(state.courts);setState(null)}}}>Edit teams / courts</button>}
  </>}
  </section>
@@ -189,9 +212,10 @@ export function PublicTournamentScores({eventId,title='Tournament standings'}:{e
   return()=>{active=false;window.clearInterval(timer)}
  },[eventId]);
  const standings=state?tournamentStandings(state.teams,state.group):[];
+ const codes=tournamentTeamCodes(state?.teams||[]);
  const finished=state?.group.filter(completeScore).length||0;
  const qualification=state?.semis.flatMap(m=>[m.a,m.b])||[];
- const matchResult=(m:ScoreMatch)=><div className="session" key={m.id} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto minmax(0,1fr)',gap:10,alignItems:'center',margin:'6px 0'}}><div style={{overflowWrap:'anywhere',fontWeight:winner(m)===m.a?700:400}}>{m.a}</div><strong style={{whiteSpace:'nowrap'}}>{completeScore(m)?m.sa+' – '+m.sb:'vs'}</strong><div style={{textAlign:'right',overflowWrap:'anywhere',fontWeight:winner(m)===m.b?700:400}}>{m.b}</div><small className="muted" style={{gridColumn:'1 / -1'}}>{m.id.startsWith('g')?'Round '+m.round+' · Court '+m.court:m.id==='f'?'Final':'Semifinal '+m.id.slice(1)} · {completeScore(m)?'Completed':'Awaiting score'}</small></div>;
+ const matchResult=(m:ScoreMatch)=><div className="session" key={m.id} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto minmax(0,1fr)',gap:10,alignItems:'center',margin:'6px 0'}}><div style={{overflowWrap:'anywhere',fontWeight:winner(m)===m.a?700:400}}><TeamCode name={m.a} codes={codes}/></div><strong style={{whiteSpace:'nowrap'}}>{completeScore(m)?m.sa+' – '+m.sb:'vs'}</strong><div style={{textAlign:'right',overflowWrap:'anywhere',fontWeight:winner(m)===m.b?700:400}}><TeamCode name={m.b} codes={codes}/></div><small className="muted" style={{gridColumn:'1 / -1'}}>{m.id.startsWith('g')?'Round '+m.round+' · Court '+m.court:m.id==='f'?'Final':'Semifinal '+m.id.slice(1)} · {completeScore(m)?'Completed':'Awaiting score'}</small></div>;
  return <section className="card" id={'tournament-standings-'+eventId} aria-label={title}><h2>🏐 {title}</h2>
  {loading&&<p role="status">Loading tournament standings…</p>}
  {error&&<p className="muted" role="status">{error}</p>}
@@ -200,6 +224,7 @@ export function PublicTournamentScores({eventId,title='Tournament standings'}:{e
  {updated&&<p className="muted">Last saved: {new Date(updated).toLocaleTimeString('en-CA',{timeZone:'America/Toronto',hour:'numeric',minute:'2-digit'})} Toronto time · Refreshes every 15 seconds</p>}
  <div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'right',fontSize:'0.88rem'}}><thead><tr>{['Rank','Team','P','W','L','PF','PA','Diff'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{standings.map(r=>{const rank=standings.findIndex(s=>s.wins===r.wins&&s.diff===r.diff&&s.pf===r.pf)+1;return <tr key={r.name}><td>{rank}</td><td style={{textAlign:'left',fontWeight:qualification.includes(r.name)?700:400}}>{r.name}{qualification.includes(r.name)&&<small className="success"> ✓</small>}</td><td>{r.played}</td><td>{r.wins}</td><td>{r.losses}</td><td>{r.pf}</td><td>{r.pa}</td><td>{r.diff>0?'+':''}{r.diff}</td></tr>})}</tbody></table></div>
  <p className="muted">Ranked by wins, point difference, then points scored. Exact ties require Admin confirmation. {qualification.length?'✓ Qualified for semifinals.':'Top four qualify after group games.'}</p>
+ <TeamCodeLegend codes={codes}/>
  <details><summary><strong>Match results &amp; fixtures ({finished}/{state.group.length})</strong></summary>{state.group.map(matchResult)}</details>
  <h3>Semifinals</h3>{state.semis.length?state.semis.map(matchResult):<p className="muted">1st vs 4th · 2nd vs 3rd after group stage.</p>}
  <h3>Final</h3>{state.final?matchResult(state.final):<p className="muted">Semifinal winners qualify.</p>}
