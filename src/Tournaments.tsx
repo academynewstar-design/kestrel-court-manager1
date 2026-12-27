@@ -58,6 +58,7 @@ function TournamentCard({event,entry,profile,onSaved}:{event:Event;entry?:Entry;
  }
  return <article className="notice"><h3>{event.title}</h3><p><strong>{event.city} · {event.sports?.name}</strong></p><p>{eventTime(event.starts_at)}</p><p><strong>{currency(event.individual_fee)} per player or {currency(event.team_fee)} per team{requiresAge&&<> · Ages {event.minimum_age}+</>}</strong></p><p>{event.location_details}</p>
   {requiresPhone&&event.status!=='cancelled'&&<div className="rowactions"><VolleyballTournamentWhatsApp/></div>}
+  {requiresPhone&&event.status!=='cancelled'&&<PublicTournamentScores eventId={event.id}/>}
   {event.status==='cancelled'?<p className="error">This tournament is cancelled.</p>:!open&&<p>Registration closed.</p>}
   {entry&&<div className="notice"><h4>My tournament entry</h4><p>{entry.entry_kind==='team'?'Team: '+entry.team_name:'Individual entry'} · {entry.status==='cancelled'?'Cancelled':'Registered'}</p><p>{entry.player_names.join(', ')}</p><p><strong>{currency(entryFee(event,entry.entry_kind))} {entry.entry_kind==='team'?'for the whole team':'for your entry'}</strong> · {entry.payment_status==='paid'?'Marked paid':'Payment pending'}</p>
    {registered&&entry.payment_status!=='paid'&&<p>{event.payment_email?<>Send {currency(entryFee(event,entry.entry_kind))} to <strong>{event.payment_email}</strong>. Include your name{entry.entry_kind==='team'?' and team name':''}.</>:<>Use <strong>Messages</strong> to ask Admin for tournament payment instructions.</>}</p>}
@@ -172,6 +173,37 @@ function TournamentScoreManager({eventId,suggested}:{eventId:number;suggested:st
  {state.semis.length>0&&<><h3>Semifinals</h3>{state.semis.map(m=><TournamentScoreRow key={m.id} match={m} disabled={busy||!!(state.final&&completeScore(state.final))} onSave={(a,b)=>saveMatch(m,a,b)}/>)}{state.semis.every(m=>!completeScore(m))&&<button className="outline" disabled={busy} onClick={()=>{if(window.confirm('Remove the unplayed semifinal bracket and unlock group scores?'))void save({...state,semis:[],final:null})}}>Unlock group scores</button>}</>}
  {state.final&&<><h3>Final</h3><TournamentScoreRow match={state.final} disabled={busy} onSave={(a,b)=>saveMatch(state.final!,a,b)}/>{completeScore(state.final)&&<h3 className="success">🏆 Champion: {winner(state.final)}</h3>}</>}
  {!state.group.some(completeScore)&&!state.semis.length&&<button className="outline" disabled={busy} onClick={()=>{if(window.confirm('Rebuild unplayed fixtures from the current confirmed list?')){setTeamText(state.teams.join('\n'));setCourts(state.courts);setState(null)}}}>Edit teams / courts</button>}
+ </>}
+ </section>
+}
+
+export function PublicTournamentScores({eventId,title='Tournament standings'}:{eventId:number;title?:string}){
+ const[state,setState]=useState<ScoreState|null>(null),[updated,setUpdated]=useState(''),[loading,setLoading]=useState(true),[error,setError]=useState('');
+ useEffect(()=>{let active=true;let pending=false;
+  async function refresh(){if(pending)return;pending=true;try{
+   const{data,error}=await supabase.from('tournament_scorecards').select('state,updated_at').eq('event_id',eventId).maybeSingle();if(!active)return;
+   if(error){setError('Unable to refresh tournament scores. Retrying…');return}
+   setState(data?.state||null);setUpdated(data?.updated_at||'');setError('');
+  }catch{if(active)setError('Unable to refresh tournament scores. Retrying…')}finally{pending=false;if(active)setLoading(false)}}
+  setState(null);setUpdated('');setLoading(true);void refresh();const timer=window.setInterval(()=>void refresh(),15000);
+  return()=>{active=false;window.clearInterval(timer)}
+ },[eventId]);
+ const standings=state?tournamentStandings(state.teams,state.group):[];
+ const finished=state?.group.filter(completeScore).length||0;
+ const qualification=state?.semis.flatMap(m=>[m.a,m.b])||[];
+ const matchResult=(m:ScoreMatch)=><div className="session" key={m.id} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto minmax(0,1fr)',gap:10,alignItems:'center',margin:'6px 0'}}><div style={{overflowWrap:'anywhere',fontWeight:winner(m)===m.a?700:400}}>{m.a}</div><strong style={{whiteSpace:'nowrap'}}>{completeScore(m)?m.sa+' – '+m.sb:'vs'}</strong><div style={{textAlign:'right',overflowWrap:'anywhere',fontWeight:winner(m)===m.b?700:400}}>{m.b}</div><small className="muted" style={{gridColumn:'1 / -1'}}>{m.id.startsWith('g')?'Round '+m.round+' · Court '+m.court:m.id==='f'?'Final':'Semifinal '+m.id.slice(1)} · {completeScore(m)?'Completed':'Awaiting score'}</small></div>;
+ return <section className="card" id={'tournament-standings-'+eventId} aria-label={title}><h2>🏐 {title}</h2>
+ {loading&&<p role="status">Loading tournament standings…</p>}
+ {error&&<p className="muted" role="status">{error}</p>}
+ {!loading&&!state&&!error&&<p>Fixtures and standings will appear here as soon as Admin confirms the teams.</p>}
+ {state&&<><p><strong>{finished}/{state.group.length}</strong> group matches completed · {state.teams.length} teams</p>
+ {updated&&<p className="muted">Last saved: {new Date(updated).toLocaleTimeString('en-CA',{timeZone:'America/Toronto',hour:'numeric',minute:'2-digit'})} Toronto time · Refreshes every 15 seconds</p>}
+ <div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'right',fontSize:'0.88rem'}}><thead><tr>{['Rank','Team','P','W','L','PF','PA','Diff'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{standings.map(r=>{const rank=standings.findIndex(s=>s.wins===r.wins&&s.diff===r.diff&&s.pf===r.pf)+1;return <tr key={r.name}><td>{rank}</td><td style={{textAlign:'left',fontWeight:qualification.includes(r.name)?700:400}}>{r.name}{qualification.includes(r.name)&&<small className="success"> ✓</small>}</td><td>{r.played}</td><td>{r.wins}</td><td>{r.losses}</td><td>{r.pf}</td><td>{r.pa}</td><td>{r.diff>0?'+':''}{r.diff}</td></tr>})}</tbody></table></div>
+ <p className="muted">Ranked by wins, point difference, then points scored. Exact ties require Admin confirmation. {qualification.length?'✓ Qualified for semifinals.':'Top four qualify after group games.'}</p>
+ <details><summary><strong>Match results &amp; fixtures ({finished}/{state.group.length})</strong></summary>{state.group.map(matchResult)}</details>
+ <h3>Semifinals</h3>{state.semis.length?state.semis.map(matchResult):<p className="muted">1st vs 4th · 2nd vs 3rd after group stage.</p>}
+ <h3>Final</h3>{state.final?matchResult(state.final):<p className="muted">Semifinal winners qualify.</p>}
+ {state.final&&completeScore(state.final)&&<h3 className="success">🏆 Champion: {winner(state.final)}</h3>}
  </>}
  </section>
 }
