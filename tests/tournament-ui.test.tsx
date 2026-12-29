@@ -17,6 +17,14 @@ beforeEach(()=>{entries=[];failure=null;vi.clearAllMocks();mock.from.mockImpleme
 afterEach(()=>{cleanup();vi.restoreAllMocks()});
 const profile={id:'owner',full_name:'Jordan Player'};
 describe('Tournament registration',()=>{
+ it('does not show the completed Mississauga volleyball tournament to players',async()=>{
+  const original={...event};Object.assign(event,{id:4,title:'Mississauga Volleyball Tournament',sports:{name:'volleyball'}});
+  try{
+   render(<Tournaments profile={profile}/>);
+   await screen.findByText('No tournaments are listed yet.');
+   expect(screen.queryByText('Mississauga Volleyball Tournament')).toBeNull();
+  }finally{Object.assign(event,original)}
+ });
  it('requires age confirmation and saves a $7 individual entry',async()=>{
   const user=userEvent.setup();render(<Tournaments profile={profile}/>);
   const submit=await screen.findByRole('button',{name:'Register individually'});
